@@ -5,7 +5,7 @@ from __future__ import annotations
 import json
 import re
 from collections.abc import Sequence
-from pathlib import Path
+from pathlib import PurePosixPath
 from typing import Any, cast
 
 from mcp_wireshark_enterprise.models.analysis import ToolResponse
@@ -326,7 +326,8 @@ class EvidenceService:
 
         safe_source: str | None = None
         if source_file:
-            safe_source = Path(source_file).name or _sanitize_error_text(source_file)
+            normalized_source = source_file.replace("\\", "/").strip()
+            safe_source = PurePosixPath(normalized_source).name or _sanitize_error_text(source_file)
 
         summary: dict[str, Any] = {"status": "failed"}
         if tool_name:

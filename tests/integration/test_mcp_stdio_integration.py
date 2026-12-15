@@ -15,6 +15,7 @@ import pytest
 from mcp.client.session import ClientSession
 from mcp.client.stdio import StdioServerParameters, stdio_client
 
+from mcp_wireshark_enterprise.capture.interface_manager import InterfaceManager
 from mcp_wireshark_enterprise.utils.tshark_runner import TSharkRunner
 
 pytestmark = pytest.mark.integration
@@ -323,6 +324,16 @@ def test_mcp_stdio_autostart_all_interfaces_monitoring(
         pytest.skip("dumpcap binary unavailable for auto-start STDIO test")
     if not runner.list_interfaces():
         pytest.skip("No capture interfaces available on host")
+    if os.name != "nt":
+        diag = InterfaceManager(runner).diagnose_capture_permissions()
+        details = diag.get("platform_details", {})
+        if (
+            isinstance(details, dict)
+            and not details.get("is_privileged")
+            and not details.get("in_wireshark_group")
+            and not details.get("dumpcap_setuid")
+        ):
+            pytest.skip("Unprivileged POSIX host lacks dumpcap/wireshark capture permissions")
 
     buffer_dir = tmp_path / "stdio_autostart_buffer"
     errlog_path = tmp_path / "server_autostart_stderr.log"
