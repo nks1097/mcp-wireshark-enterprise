@@ -1,0 +1,46 @@
+# Byte-compiled / optimized / DLL files
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Virtual environments
+.venv/
+venv/
+env/
+ENV/
+
+# Distribution / packaging
+build/
+dist/
+*.egg-info/
+.eggs/
+
+# Testing / static analysis / coverage
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+coverage.xml
+htmlcov/
+
+# Local environment & runtime directories
+.env
+.env.local
+captures/
+buffer/
+reports/
+*.log
+
+# Temporary packet captures outside test fixtures
+*.pcap
+*.pcapng
+*.cap
+!tests/fixtures/*.pcap
+!tests/fixtures/*.pcapng
+
+# IDE / OS
+.vscode/
+.idea/
+*.swp
+.DS_Store
+Thumbs.db
