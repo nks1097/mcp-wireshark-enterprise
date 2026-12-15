@@ -1,119 +1,119 @@
-# Configuration Reference
+# Referência de Configuração
 
-**MCP Wireshark Enterprise** loads configuration through `Settings` (`src/mcp_wireshark_enterprise/config.py`) using Pydantic v2 `BaseSettings`. Values are read from process environment variables and, if present in the working directory, a local `.env` file (`case_sensitive=False`, `extra="ignore"`).
+O **MCP Wireshark Enterprise** carrega todas as configurações por meio da classe `Settings` (`src/mcp_wireshark_enterprise/config.py`) usando Pydantic v2 `BaseSettings`. Os valores são lidos das variáveis de ambiente do processo (como o bloco `"env"` do cliente MCP) e, se existir no diretório de trabalho atual, de um arquivo `.env` local (`case_sensitive=False`, `extra="ignore"`), sendo que variáveis de ambiente do processo sempre têm prioridade sobre o `.env`.
 
-Copy `.env.example` to `.env` before customizing:
+Caso execute o servidor manualmente pelo terminal, você pode copiar `.env.example` para `.env` antes de personalizar:
 
 ```bash
 cp .env.example .env
 ```
 
-> **Security Warning:** Never commit `.env`, `.env.local`, or private keys to version control. The repository's `.github/workflows/security.yml` hygiene job explicitly checks that `.env` is not tracked and `.env.example` keeps live capture disabled.
+> **Aviso de Segurança:** nunca envie `.env`, `.env.local` ou chaves privadas para o controle de versão. O job de higiene em `.github/workflows/security.yml` verifica explicitamente que nenhum `.env` esteja rastreado no Git e que `.env.example` mantenha `ENABLE_LIVE_CAPTURE=false`.
 
 ---
 
-## 1. Binary & Subprocess Execution Settings
+## 1. Execução de Binários e Subprocessos
 
-| Env Variable | Field (`Settings`) | Type & Bounds | Default | Description |
+| Variável de Ambiente | Campo (`Settings`) | Tipo e Limites | Padrão | Descrição |
 | --- | --- | --- | --- | --- |
-| `TSHARK_PATH` | `tshark_path` | `str \| None` | `None` | Optional explicit path to the `tshark` executable. Whitespace-only values normalize to `None`, triggering auto-detection via `PATH` and standard OS directories. |
-| `TSHARK_TIMEOUT_SECONDS` | `tshark_timeout_seconds` | `int` (`1..600`) | `30` | Timeout in seconds for offline `tshark` and `capinfos` subprocess invocations. Timed-out process trees are forcibly terminated and raise `TSharkTimeoutError`. |
-| `MAX_STDOUT_BYTES` | `max_stdout_bytes` | `int` (`1024..104857600`) | `10485760` (10 MiB) | Maximum stdout bytes buffered from a single `tshark` command. Exceeding this cap marks the response `truncated=True` and triggers resilient JSON/TSV recovery. |
-| `MAX_PACKET_RESULTS` | `max_packet_results` | `int` (`1..5000`) | `200` | Default maximum packets returned by packet inspection and IOC search tools when `limit` is omitted. |
+| `TSHARK_PATH` | `tshark_path` | `str \| None` | `None` | Caminho explícito opcional para o executável `tshark`. Valores vazios ou apenas com espaços são normalizados para `None`, ativando a detecção automática via `PATH` e diretórios padrão do sistema operacional. |
+| `TSHARK_TIMEOUT_SECONDS` | `tshark_timeout_seconds` | `int` (`1..600`) | `30` | Timeout em segundos para chamadas offline ao `tshark` e `capinfos`. Árvores de processo que excederem o limite são encerradas à força e disparam `TSharkTimeoutError`. |
+| `MAX_STDOUT_BYTES` | `max_stdout_bytes` | `int` (`1024..104857600`) | `10485760` (10 MiB) | Máximo de bytes armazenados em buffer do `stdout` por comando `tshark`. Ao ultrapassar esse limite, a resposta marca `truncated=True` e aciona recuperação segura de JSON/TSV. |
+| `MAX_PACKET_RESULTS` | `max_packet_results` | `int` (`1..5000`) | `200` | Quantidade máxima padrão de pacotes retornados nas ferramentas de inspeção e busca por IOC quando `limit` é omitido. |
 
 ---
 
-## 2. Filesystem & Path Guardrails
+## 2. Sistema de Arquivos e Proteção de Caminhos
 
-| Env Variable | Field (`Settings`) | Type & Bounds | Default | Description |
+| Variável de Ambiente | Campo (`Settings`) | Tipo e Limites | Padrão | Descrição |
 | --- | --- | --- | --- | --- |
-| `PCAP_ALLOWED_DIRECTORIES` | `pcap_allowed_directories` | `list[str]` | `["./captures"]` | Allowed directories for reading PCAP/PCAPNG inputs. Accepts comma-separated paths or a JSON array. Relative paths resolve against `cwd` (`~` expanded). |
-| `OUTPUT_ALLOWED_DIRECTORY` | `output_allowed_directory` | `str` | `"./reports"` | Single directory where `export_analysis_json` writes reports and `LiveCaptureManager` writes `capture_<id>.pcapng` files. Must not be a symlink. |
-| `MAX_PCAP_FILE_SIZE_MB` | `max_pcap_file_size_mb` | `int` (`1..10240`) | `500` | Maximum allowed size in MiB (`* 1024 * 1024` bytes) for offline PCAP/PCAPNG input validation. |
-| `RETENTION_DAYS` | `retention_days` | `int` (`1..365`) | `7` | Retention period in days used when purging completed/failed `CaptureSession` records via `CaptureSessionManager.cleanup_expired`. |
+| `PCAP_ALLOWED_DIRECTORIES` | `pcap_allowed_directories` | `list[str]` | `["./captures"]` | Diretórios autorizados para leitura de arquivos PCAP/PCAPNG. Aceita lista separada por vírgula ou array JSON. Caminhos relativos resolvem contra o `cwd` (`~` é expandido). |
+| `OUTPUT_ALLOWED_DIRECTORY` | `output_allowed_directory` | `str` | `"./reports"` | Diretório único onde `export_analysis_json` grava relatórios e o `LiveCaptureManager` salva arquivos `capture_<id>.pcapng`. Não pode ser um symlink. |
+| `MAX_PCAP_FILE_SIZE_MB` | `max_pcap_file_size_mb` | `int` (`1..10240`) | `500` | Tamanho máximo em MiB (`* 1024 * 1024` bytes) permitido na validação de arquivos PCAP/PCAPNG offline. |
+| `RETENTION_DAYS` | `retention_days` | `int` (`1..365`) | `7` | Período de retenção em dias utilizado na limpeza de registros `CaptureSession` concluídos/falhos via `CaptureSessionManager.cleanup_expired`. |
 
-### List Variable Formatting
+### Formatação de Variáveis de Lista
 
-Both `PCAP_ALLOWED_DIRECTORIES` and `ALLOWED_CAPTURE_INTERFACES` are parsed by `_parse_str_list`, supporting:
+`PCAP_ALLOWED_DIRECTORIES`, `ALLOWED_CAPTURE_INTERFACES` e `CONTINUOUS_MONITORING_INTERFACES` são interpretadas por `_parse_str_list`, aceitando:
 
-- **Comma-separated string** (recommended in `.env`):
+- **String separada por vírgulas** (recomendada em `.env`):
   ```env
   PCAP_ALLOWED_DIRECTORIES=./captures,/var/forensics/pcaps
   ```
-- **JSON array string** (useful for paths containing spaces or commas):
+- **String em formato array JSON** (útil para caminhos que contenham espaços ou vírgulas):
   ```env
   PCAP_ALLOWED_DIRECTORIES=["C:\\Forensics\\Captures", "D:\\SOC\\Shared PCAPs"]
   ```
 
-### Path Validation Guarantees
+### Garantias de Validação de Caminhos
 
-`validate_pcap_input_path` (`src/mcp_wireshark_enterprise/security/path_validation.py`) enforces:
-1. No null bytes, control characters, empty strings, or `..` traversal segments.
-2. No symlinks escaping `PCAP_ALLOWED_DIRECTORIES` (or `OUTPUT_ALLOWED_DIRECTORY` when `allow_output_dir=True` for `analyze_live_capture`).
-3. Target must exist, be a regular file, be non-empty (`> 0` bytes), and stay within `MAX_PCAP_FILE_SIZE_MB`.
-4. First 4 bytes must match a valid PCAP (`a1b2c3d4`, `d4c3b2a1`, `a1b23c4d`, `4d3cb2a1`) or PCAPNG (`0a0d0d0a`) magic header.
+`validate_pcap_input_path` (`src/mcp_wireshark_enterprise/security/path_validation.py`) impõe:
+1. Bloqueio de bytes nulos, caracteres de controle, strings vazias e segmentos de traversal `..`.
+2. Proibição de symlinks que escapem de `PCAP_ALLOWED_DIRECTORIES` (ou de `OUTPUT_ALLOWED_DIRECTORY` quando `allow_output_dir=True` em `analyze_live_capture`, ou `BUFFER_DIRECTORY` quando `allow_buffer_dir=True`).
+3. O alvo deve existir, ser um arquivo regular, não estar vazio (`> 0` bytes) e respeitar `MAX_PCAP_FILE_SIZE_MB`.
+4. Os primeiros 4 bytes devem corresponder a um magic header válido de PCAP (`a1b2c3d4`, `d4c3b2a1`, `a1b23c4d`, `4d3cb2a1`) ou PCAPNG (`0a0d0d0a`).
 
 ---
 
-## 3. Live Capture Controls (Disabled by Default)
+## 3. Controles de Captura ao Vivo (Desabilitada por Padrão)
 
-| Env Variable | Field (`Settings`) | Type & Bounds | Default | Description |
+| Variável de Ambiente | Campo (`Settings`) | Tipo e Limites | Padrão | Descrição |
 | --- | --- | --- | --- | --- |
-| `ENABLE_LIVE_CAPTURE` | `enable_live_capture` | `bool` | `false` | Master switch for `start_live_capture` and `start_continuous_monitoring`. Must be `true` in configuration **and** paired with `authorized=True` at tool invocation. |
-| `ALLOWED_CAPTURE_INTERFACES` | `allowed_capture_interfaces` | `list[str]` | `[]` | Explicit allowlist of permitted interface names, descriptions, or numeric indices (from `list_capture_interfaces`). Empty means **all** live captures and continuous monitoring sessions are denied. |
-| `MAX_CAPTURE_DURATION_SECONDS` | `max_capture_duration_seconds` | `int` (`1..3600`) | `60` | Hard upper limit for live capture duration (`-a duration:<n>`). Requested values exceeding this raise `CaptureLimitError`. |
-| `MAX_CAPTURE_FILE_SIZE_MB` | `max_capture_file_size_mb` | `int` (`1..1024`) | `50` | Hard upper limit for live capture file size (`-a filesize:<kb>`). |
-| `MAX_CAPTURE_PACKETS` | `max_capture_packets` | `int` (`1..1000000`) | `10000` | Hard upper limit for captured packet count (`-c <n>`). |
-| `MAX_CONCURRENT_CAPTURES` | `max_concurrent_captures` | `int` (`1..10`) | `1` | Maximum simultaneous `PENDING` or `RUNNING` single-shot capture sessions. |
+| `ENABLE_LIVE_CAPTURE` | `enable_live_capture` | `bool` | `false` | Chave geral para `start_live_capture` e `start_continuous_monitoring`. Precisa estar `true` na configuração **e** acompanhada de autorização explícita (`authorized=True` na chamada ou `AUTO_START_CONTINUOUS_MONITORING=true` no boot). |
+| `ALLOWED_CAPTURE_INTERFACES` | `allowed_capture_interfaces` | `list[str]` | `[]` | Lista de permissão explícita com nomes, descrições ou índices numéricos das interfaces permitidas (obtidos via `list_capture_interfaces`), ou `*` / `all` para liberar explicitamente todas as interfaces do host. Vazia por padrão: **todas** as capturas ao vivo e monitoramentos contínuos são negados. |
+| `MAX_CAPTURE_DURATION_SECONDS` | `max_capture_duration_seconds` | `int` (`1..3600`) | `60` | Limite máximo rígido de duração para sessões pontuais (`-a duration:<n>`). Valores solicitados acima desse teto disparam `CaptureLimitError`. |
+| `MAX_CAPTURE_FILE_SIZE_MB` | `max_capture_file_size_mb` | `int` (`1..1024`) | `50` | Limite máximo rígido de tamanho de arquivo para captura pontual (`-a filesize:<kb>`). |
+| `MAX_CAPTURE_PACKETS` | `max_capture_packets` | `int` (`1..1000000`) | `10000` | Limite máximo rígido de pacotes capturados por sessão pontual (`-c <n>`). |
+| `MAX_CONCURRENT_CAPTURES` | `max_concurrent_captures` | `int` (`1..10`) | `1` | Número máximo de sessões pontuais simultâneas nos estados `PENDING` ou `RUNNING`. |
 
 ---
 
-## 4. Continuous Monitoring & Circular PCAP Buffer Settings
+## 4. Monitoramento Contínuo e Buffer Circular PCAP
 
-| Env Variable | Field (`Settings`) | Type & Bounds | Default | Description |
+| Variável de Ambiente | Campo (`Settings`) | Tipo e Limites | Padrão | Descrição |
 | --- | --- | --- | --- | --- |
-| `BUFFER_ENABLED` | `buffer_enabled` | `bool` | `true` | Enables circular PCAP ring-buffer management for continuous monitoring. If `false`, `start_continuous_monitoring` raises `CaptureDisabledError`. |
-| `BUFFER_DIRECTORY` | `buffer_directory` | `str` | `"./buffer"` | Directory where rotating `continuous_*.pcapng` ring-buffer segments are written. Must be non-empty and passes `validate_buffer_directory` (rejects `..` traversal, non-directory targets, and symlinks). |
-| `BUFFER_RETENTION_MINUTES` | `buffer_retention_minutes` | `int` (`1..10080`) | `60` | Maximum age in minutes (up to 7 days) before closed, unpinned ring-buffer segments are removed by `CircularBufferManager.enforce_limits`. |
-| `BUFFER_ROTATION_SECONDS` | `buffer_rotation_seconds` | `int` (`5..3600`) | `60` | Segment rotation interval passed to `dumpcap`/`tshark` as `-b duration:<n>`. (`start_continuous_monitoring` accepts per-session overrides in `1..3600`). |
-| `BUFFER_MAX_SIZE_MB` | `buffer_max_size_mb` | `int` (`10..102400`) | `2048` | Maximum total disk budget in MiB (`* 1024 * 1024` bytes) for buffered segments; oldest unpinned files are pruned first when exceeded. (`start_continuous_monitoring` accepts per-session overrides in `1..102400`). |
-| `BUFFER_MAX_FILES` | `buffer_max_files` | `int` (`2..10000`) | `120` | Maximum number of ring files passed as `-b files:<n>` and enforced by watchdog cleanup. |
-| `CONTINUOUS_MONITORING_MAX_RESTARTS` | `continuous_monitoring_max_restarts` | `int` (`0..20`) | `3` | Maximum automatic crash-recovery restart attempts by `ContinuousMonitorManager._watchdog_loop` before transitioning to `failed`. |
-| `AUTO_START_CONTINUOUS_MONITORING` | `auto_start_continuous_monitoring` | `bool` | `false` | When `true` alongside `ENABLE_LIVE_CAPTURE=true`, `BUFFER_ENABLED=true`, and non-empty `ALLOWED_CAPTURE_INTERFACES` (supports `*` / `all`), automatically starts continuous ring-buffer monitoring when the MCP server initializes. |
-| `CONTINUOUS_MONITORING_INTERFACES` | `continuous_monitoring_interfaces` | `list[str]` | `[]` | Comma-separated list, JSON array, or `*` / `all` selecting interfaces for automatic startup monitoring (defaults to all allowlisted interfaces when empty). |
+| `BUFFER_ENABLED` | `buffer_enabled` | `bool` | `true` | Habilita o gerenciamento do buffer circular em anel para monitoramento contínuo. Se `false`, `start_continuous_monitoring` retorna `CaptureDisabledError`. |
+| `BUFFER_DIRECTORY` | `buffer_directory` | `str` | `"./buffer"` | Diretório onde os segmentos rotativos `continuous_*.pcapng` são gravados. Não pode ser vazio e passa por `validate_buffer_directory` (rejeita traversal `..`, alvos que não sejam diretório e symlinks). |
+| `BUFFER_RETENTION_MINUTES` | `buffer_retention_minutes` | `int` (`1..10080`) | `60` | Idade máxima em minutos (até 7 dias) antes de segmentos fechados e não travados (`in_use=False`) serem removidos por `CircularBufferManager.enforce_limits`. |
+| `BUFFER_ROTATION_SECONDS` | `buffer_rotation_seconds` | `int` (`5..3600`) | `60` | Intervalo de rotação de cada segmento passado ao `dumpcap`/`tshark` via `-b duration:<n>`. (`start_continuous_monitoring` aceita sobrescrita por sessão entre `1..3600`). |
+| `BUFFER_MAX_SIZE_MB` | `buffer_max_size_mb` | `int` (`10..102400`) | `2048` | Orçamento máximo em disco em MiB (`* 1024 * 1024` bytes) para os segmentos do buffer; os arquivos mais antigos não travados são removidos primeiro ao exceder o limite. (`start_continuous_monitoring` aceita sobrescrita entre `1..102400`). |
+| `BUFFER_MAX_FILES` | `buffer_max_files` | `int` (`2..10000`) | `120` | Quantidade máxima de arquivos em anel passada via `-b files:<n>` e fiscalizada pelo watchdog de limpeza. |
+| `CONTINUOUS_MONITORING_MAX_RESTARTS` | `continuous_monitoring_max_restarts` | `int` (`0..20`) | `3` | Quantidade máxima de reinícios automáticos tentados por `ContinuousMonitorManager._watchdog_loop` em caso de queda inesperada antes de transicionar para `failed`. |
+| `AUTO_START_CONTINUOUS_MONITORING` | `auto_start_continuous_monitoring` | `bool` | `false` | Quando `true` em conjunto com `ENABLE_LIVE_CAPTURE=true`, `BUFFER_ENABLED=true` e `ALLOWED_CAPTURE_INTERFACES` não vazia (suporta `*` / `all`), inicia automaticamente o monitoramento contínuo em anel ao inicializar o servidor MCP. |
+| `CONTINUOUS_MONITORING_INTERFACES` | `continuous_monitoring_interfaces` | `list[str]` | `[]` | Lista separada por vírgula, array JSON ou `*` / `all` indicando as interfaces monitoradas automaticamente no boot (usa todas as interfaces da allowlist quando vazio). |
 
-> **Important:** Setting `BUFFER_ENABLED=true` does **not** start packet capture automatically while `ENABLE_LIVE_CAPTURE=false` and `AUTO_START_CONTINUOUS_MONITORING=false`. Continuous monitoring runs only when `ENABLE_LIVE_CAPTURE=true`, `ALLOWED_CAPTURE_INTERFACES` permits the target(s) (explicit names or `*`/`all`), and either `start_continuous_monitoring(..., authorized=True)` is called or `AUTO_START_CONTINUOUS_MONITORING=true` is explicitly configured.
+> **Importante:** definir `BUFFER_ENABLED=true` **não** inicia nenhuma captura automaticamente enquanto `ENABLE_LIVE_CAPTURE=false` e `AUTO_START_CONTINUOUS_MONITORING=false`. O monitoramento contínuo só entra em operação quando `ENABLE_LIVE_CAPTURE=true`, `ALLOWED_CAPTURE_INTERFACES` autoriza o(s) alvo(s) (nomes explícitos ou `*`/`all`) e `start_continuous_monitoring(..., authorized=True)` é chamado ou `AUTO_START_CONTINUOUS_MONITORING=true` está habilitado.
 
 ---
 
-## 5. Logging Configuration
+## 5. Configuração de Logs
 
-| Env Variable | Field (`Settings`) | Type & Bounds | Default | Description |
+| Variável de Ambiente | Campo (`Settings`) | Tipo e Limites | Padrão | Descrição |
 | --- | --- | --- | --- | --- |
-| `LOG_LEVEL` | `log_level` | `DEBUG \| INFO \| WARNING \| ERROR \| CRITICAL` | `INFO` | Controls verbosity of structured JSON logs and audit records emitted strictly to `STDERR` (case-insensitive input normalized to uppercase). |
+| `LOG_LEVEL` | `log_level` | `DEBUG \| INFO \| WARNING \| ERROR \| CRITICAL` | `INFO` | Controla a verbosidade dos logs JSON estruturados e eventos de auditoria emitidos estritamente para `STDERR` (entrada case-insensitive normalizada para maiúsculas). |
 
 ---
 
-## 6. Threat Hunting & Anomaly Detection Thresholds
+## 6. Limiares de Threat Hunting e Detecção de Anomalias
 
-| Env Variable | Field (`Settings`) | Type & Bounds | Default | Where Applied |
+| Variável de Ambiente | Campo (`Settings`) | Tipo e Limites | Padrão | Onde é Aplicado |
 | --- | --- | --- | --- | --- |
-| `PORT_SCAN_PORT_THRESHOLD` | `port_scan_port_threshold` | `int` (`>= 2`) | `20` | `ThreatDetector.detect_port_scanning` and `AnomalyAnalyzer` port fan-out detection (distinct destination ports from one source). |
-| `DNS_ENTROPY_THRESHOLD` | `dns_entropy_threshold` | `float` (`0.0..8.0`) | `3.5` | `DnsAnalyzer.analyze_dns` and `ThreatDetector.detect_dns_tunneling` (minimum Shannon entropy of leftmost subdomain labels). |
-| `BEACON_JITTER_THRESHOLD` | `beacon_jitter_threshold` | `float` (`0.0..1.0`) | `0.20` | `ThreatDetector.detect_c2_beaconing` (maximum coefficient of variation `std / mean` across inter-arrival intervals). |
-| `EXFIL_BYTES_THRESHOLD` | `exfil_bytes_threshold` | `int` (`>= 1024`) | `1048576` (1 MiB) | `ThreatDetector.detect_data_exfiltration` (outbound internal-to-external bytes from a single internal source). |
-| `DOS_PPS_THRESHOLD` | `dos_pps_threshold` | `int` (`>= 1`) | `100` | `ThreatDetector.detect_dos_patterns` and `AnomalyAnalyzer` burst detection (packets per second in 1s bucket or effective burst). |
-| `LATERAL_MOVEMENT_HOST_THRESHOLD` | `lateral_movement_host_threshold` | `int` (`>= 2`) | `5` | `ThreatDetector.detect_lateral_movement` (distinct internal destination hosts contacted on admin ports `22, 135, 139, 445, 3389, 5985, 5986`). |
+| `PORT_SCAN_PORT_THRESHOLD` | `port_scan_port_threshold` | `int` (`>= 2`) | `20` | `ThreatDetector.detect_port_scanning` e detecção de fan-out de portas em `AnomalyAnalyzer` (portas de destino distintas a partir de uma origem). |
+| `DNS_ENTROPY_THRESHOLD` | `dns_entropy_threshold` | `float` (`0.0..8.0`) | `3.5` | `DnsAnalyzer.analyze_dns` e `ThreatDetector.detect_dns_tunneling` (entropia de Shannon mínima dos rótulos mais à esquerda do subdomínio). |
+| `BEACON_JITTER_THRESHOLD` | `beacon_jitter_threshold` | `float` (`0.0..1.0`) | `0.20` | `ThreatDetector.detect_c2_beaconing` (coeficiente de variação máximo `desvio_padrão / média` entre intervalos de conexão). |
+| `EXFIL_BYTES_THRESHOLD` | `exfil_bytes_threshold` | `int` (`>= 1024`) | `1048576` (1 MiB) | `ThreatDetector.detect_data_exfiltration` (volume de bytes de saída interno → externo a partir de uma única origem interna). |
+| `DOS_PPS_THRESHOLD` | `dos_pps_threshold` | `int` (`>= 1`) | `100` | `ThreatDetector.detect_dos_patterns` e detecção de rajadas em `AnomalyAnalyzer` (pacotes por segundo em janela de 1s ou rajada efetiva). |
+| `LATERAL_MOVEMENT_HOST_THRESHOLD` | `lateral_movement_host_threshold` | `int` (`>= 2`) | `5` | `ThreatDetector.detect_lateral_movement` (hosts internos distintos contatados em portas administrativas `22, 135, 139, 445, 3389, 5985, 5986`). |
 
-### Tuning Recommendations
+### Recomendações de Ajuste
 
-- **High-Throughput Server Segments**: Increase `EXFIL_BYTES_THRESHOLD` (e.g., `52428800` for 50 MiB) and `DOS_PPS_THRESHOLD` (e.g., `1000`) to reduce noise from legitimate backups or application servers.
-- **Strict DNS Monitoring**: Lower `DNS_ENTROPY_THRESHOLD` slightly (e.g., `3.2`) when hunting encoded subdomain tunneling in quiet subnets, keeping in mind CDN/DKIM/PTR labels can naturally exhibit high entropy.
-- **Large Offline Forensics PCAPs**: Increase `TSHARK_TIMEOUT_SECONDS` (e.g., `120`) and `MAX_PCAP_FILE_SIZE_MB` (e.g., `2048`) when analyzing multi-hundred-megabyte captures.
-- **Continuous Ring-Buffer Sizing**: Keep `BUFFER_MAX_FILES * BUFFER_ROTATION_SECONDS >= BUFFER_RETENTION_MINUTES * 60` so Dumpcap's `-b files` ring does not overwrite segments before your desired retention window (for example, `60` files × `60` seconds = `60` minutes; default `120` files × `60` seconds provides 2 hours of slot headroom for the 60-minute retention window). On busy links, increase `BUFFER_MAX_SIZE_MB` or narrow capture scope with a BPF `capture_filter`.
+- **Segmentos de servidores de alto tráfego:** aumente `EXFIL_BYTES_THRESHOLD` (ex.: `52428800` para 50 MiB) e `DOS_PPS_THRESHOLD` (ex.: `1000`) para reduzir ruído de backups ou servidores legítimos.
+- **Monitoramento DNS rigoroso:** reduza levemente `DNS_ENTROPY_THRESHOLD` (ex.: `3.2`) ao investigar tunelamento em sub-redes silenciosas, lembrando que CDNs, DKIM e registros PTR podem apresentar entropia alta naturalmente.
+- **PCAPs forenses grandes offline:** aumente `TSHARK_TIMEOUT_SECONDS` (ex.: `120`) e `MAX_PCAP_FILE_SIZE_MB` (ex.: `2048`) ao analisar capturas com centenas de megabytes.
+- **Dimensionamento do buffer circular contínuo:** mantenha `BUFFER_MAX_FILES * BUFFER_ROTATION_SECONDS >= BUFFER_RETENTION_MINUTES * 60` para que o anel `-b files` do Dumpcap não sobrescreva segmentos antes da janela de retenção desejada (por exemplo, `60` arquivos × `60` segundos = `60` minutos; o padrão de `120` arquivos × `60` segundos oferece folga de 2 horas para retenção de 60 minutos). Em links muito movimentados, aumente `BUFFER_MAX_SIZE_MB` ou restrinja o escopo com um `capture_filter` BPF.
 
 ---
 
-## 7. Programmatic Settings Caching
+## 7. Cache Programático de Configurações
 
-`get_settings()` in [src/mcp_wireshark_enterprise/config.py](../src/mcp_wireshark_enterprise/config.py) is decorated with `@lru_cache(maxsize=1)`. When writing tests or programmatically modifying environment variables at runtime, call `reset_settings_cache()` or pass an explicit `Settings(...)` instance to `create_server(settings=...)` or `AnalysisService(settings=...)`.
+`get_settings()` em [src/mcp_wireshark_enterprise/config.py](../src/mcp_wireshark_enterprise/config.py) é decorada com `@lru_cache(maxsize=1)`. Ao escrever testes ou alterar variáveis de ambiente em tempo de execução, chame `reset_settings_cache()` ou passe uma instância explícita `Settings(...)` para `create_server(settings=...)` ou `AnalysisService(settings=...)`.
