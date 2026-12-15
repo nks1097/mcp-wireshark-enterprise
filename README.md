@@ -1,5 +1,12 @@
 # MCP Wireshark Enterprise (`mcp-wireshark-enterprise`)
 
+[![CI](https://github.com/nks1097/mcp-wireshark-enterprise/actions/workflows/ci.yml/badge.svg)](https://github.com/nks1097/mcp-wireshark-enterprise/actions/workflows/ci.yml)
+[![Security](https://github.com/nks1097/mcp-wireshark-enterprise/actions/workflows/security.yml/badge.svg)](https://github.com/nks1097/mcp-wireshark-enterprise/actions/workflows/security.yml)
+[![Python 3.11+](https://img.shields.io/badge/python-3.11%20%7C%203.12-blue.svg)](https://www.python.org/)
+[![MCP STDIO](https://img.shields.io/badge/MCP-STDIO%20Enterprise-green.svg)](https://modelcontextprotocol.io/)
+[![Capacidades](https://img.shields.io/badge/capacidades-39%20Tools%20%7C%204%20Resources%20%7C%205%20Prompts-informational.svg)](docs/architecture.md)
+[![Licença MIT](https://img.shields.io/badge/licen%C3%A7a-MIT-blue.svg)](LICENSE)
+
 Servidor **Model Context Protocol (MCP)** corporativo via **STDIO** integrado diretamente aos executáveis locais **Wireshark / TShark / Dumpcap / Capinfos** para **análise forense read-only de arquivos PCAP/PCAPNG**, **Threat Hunting**, **correlação multi-sinal**, **relatórios técnicos e executivos para SOC**, **captura ao vivo controlada por política** e **monitoramento contínuo com buffer circular e consultas por janela temporal**.
 
 Projetado para **analistas SOC**, **MSSPs**, **equipes DFIR** e **Threat Hunters**, o `mcp-wireshark-enterprise` executa **100% localmente** sobre suas próprias capturas e instalação do Wireshark — **sem depender de API REST externa, conta na nuvem, API key ou telemetria de saída**.
