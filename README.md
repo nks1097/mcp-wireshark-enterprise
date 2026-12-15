@@ -307,6 +307,14 @@ python -m mcp_wireshark_enterprise
 
 > **Nota para Windows 10/11 + Npcap:** para capturar sem Administrador, instale o Npcap sem restringir o acesso apenas a Administradores, verifique se o serviço `npcap` está ativo e garanta que `dumpcap.exe` esteja ao lado do `tshark.exe`. Caso queira restringir a uma única interface, troque `"*"` pelo nome exato retornado por `list_capture_interfaces()` (por exemplo, `"Ethernet"`, `"Wi-Fi"` ou `"\\Device\\NPF_Loopback"`).
 
+![Microsoft Entra ID App Registration](docs/w1.png)
+
+IMAGEM EXEMPLO 1
+
+![Microsoft Entra ID App Registration](docs/w2.png)
+
+IMAGEM EXEMPLO 2
+
 ### Claude Desktop / Cliente MCP Genérico — Exemplo Linux / macOS
 
 ```json
