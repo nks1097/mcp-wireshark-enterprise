@@ -553,6 +553,9 @@ Consulte o modelo de ameaças completo e a política de divulgação responsáve
 
 ---
 
+▶️ **[Clique aqui para assistir ao vídeo completo no Google Drive Assiste em Full Hd (1080P)](https://drive.google.com/file/d/1k0oyx_w5ML8HQQ2pzY7KfkMfZUYGVLFI/view?usp=drive_link)**
+
+
 ## Índice de Documentação
 
 - [Arquitetura e Fluxo de Dados](docs/architecture.md)
